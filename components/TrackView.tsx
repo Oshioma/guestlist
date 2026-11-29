@@ -4,22 +4,38 @@ import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { track } from '@/lib/track';
 
-export function TrackView({ eventId, src }: { eventId: string; src?: string | null }) {
+// `src` is the share tag (?src=) the server read. A cached page (app/cached)
+// is rendered without the query string, so when the server had none it is
+// read from the address bar instead.
+//
+// `checkAdmin` is false for a logged-out render: nobody without a session can
+// be an admin, and asking the server on every event view of every visitor was
+// one function call per page view for nothing.
+export function srcFromAddress(): string | null {
+  try { return new URLSearchParams(window.location.search).get('src')?.slice(0, 40) || null; }
+  catch { return null; }
+}
+
+export function TrackView({ eventId, src, checkAdmin = true }: {
+  eventId: string; src?: string | null; checkAdmin?: boolean;
+}) {
   const router = useRouter();
   const [isAdmin, setIsAdmin] = useState(false);
   const [deleting, setDeleting] = useState(false);
 
   useEffect(() => {
-    track('event_viewed', { eventId, ...(src ? { src } : {}) });
+    const from = src || srcFromAddress();
+    track('event_viewed', { eventId, ...(from ? { src: from } : {}) });
   }, [eventId, src]);
 
   useEffect(() => {
+    if (!checkAdmin) return;
     let active = true;
     fetch('/api/admin/session', { cache: 'no-store' })
       .then((res) => active && setIsAdmin(res.ok))
       .catch(() => {});
     return () => { active = false; };
-  }, []);
+  }, [checkAdmin]);
 
   async function deleteEvent() {
     if (deleting) return;

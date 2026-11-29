@@ -4,6 +4,8 @@
 // account, an admin desk, or a one-time link — not because we are hiding it:
 //
 //   /api        machine endpoints, nothing to read
+//   /cached     the logged-out copies of public pages (see app/cached) — the
+//               real addresses already serve them, so these are duplicates
 //   /admin      the desk
 //   /you        somebody's own account
 //   /promoter   a promoter's own dashboard
@@ -24,7 +26,7 @@ export default function robots(): MetadataRoute.Robots {
       userAgent: '*',
       allow: '/',
       disallow: [
-        '/api/', '/admin', '/you', '/promoter', '/d/',
+        '/api/', '/cached/', '/admin', '/you', '/promoter', '/d/',
         '/notifications', '/clubmessenger',
         '/login', '/signup', '/verify', '/reset', '/forgot',
         '/*?src=', '/*?days=', '/*?who=',

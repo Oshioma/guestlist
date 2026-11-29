@@ -3,6 +3,7 @@ import { AuthError, requireAdmin } from '@/lib/auth';
 import { updateEvent, validateEventInput, type EventInput } from '@/lib/adminEvents';
 import { queryOne } from '@/lib/db';
 import { audit } from '@/lib/audit';
+import { refreshCachedEvent } from '@/lib/cachedPages';
 
 export async function DELETE(_req: NextRequest, ctx: { params: Promise<{ id: string }> }) {
   try {
@@ -10,9 +11,10 @@ export async function DELETE(_req: NextRequest, ctx: { params: Promise<{ id: str
     const { id } = await ctx.params;
     // Deletion is permanent — RSVPs, images, lineups and messenger rooms go
     // with it (all FKs cascade or null out). The audit row records what died.
-    const row = await queryOne<{ title: string }>(
-      `delete from events where id = $1 returning title`, [id]);
+    const row = await queryOne<{ title: string; slug: string | null }>(
+      `delete from events where id = $1 returning title, slug`, [id]);
     if (!row) return NextResponse.json({ error: 'Not found' }, { status: 404 });
+    await refreshCachedEvent(id, row.slug);
     await audit('event_deleted', { actorId: admin.id, detail: { eventId: id, title: row.title } });
     return NextResponse.json({ ok: true });
   } catch (err) {
@@ -50,6 +52,7 @@ export async function PATCH(req: NextRequest, ctx: { params: Promise<{ id: strin
 
     const result = await updateEvent(id, input);
     if (!result.ok) return NextResponse.json({ error: 'Not found' }, { status: 404 });
+    await refreshCachedEvent(id);
     return NextResponse.json({ ok: true });
   } catch (err) {
     if (err instanceof AuthError) {
