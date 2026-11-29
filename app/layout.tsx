@@ -35,6 +35,11 @@ export const metadata: Metadata = {
   twitter: { card: 'summary_large_image' },
 };
 
+// The theme cookie, read in the browser. Cached pages (app/cached) render
+// with no cookies at all, so the server cannot pick the palette for them.
+const THEME_SCRIPT =
+  "try{if(/(?:^|; )gl_theme=dark(?:;|$)/.test(document.cookie))document.documentElement.dataset.theme='dark'}catch(e){}";
+
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   // Theme is a per-visitor choice (cookie) so the server renders the right
   // palette with no flash. Light is the default; dark is the original look.
@@ -43,7 +48,15 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   // "you're missing a night" is rarely on the front page when they think it.
   const member = await getCurrentMember().catch(() => null);
   return (
-    <html lang="en" data-theme={theme}>
+    // suppressHydrationWarning: the cached logged-out pages are rendered with
+    // no cookies, so data-theme is set by THEME_SCRIPT in the browser instead
+    // and the attribute differs from the server's on purpose.
+    <html lang="en" data-theme={theme} suppressHydrationWarning>
+      <head>
+        {/* Runs before first paint, so a dark-theme visitor on a cached page
+            never sees a flash of the light palette. */}
+        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }}/>
+      </head>
       <body>
         {/* The site itself, once, so a search for the name shows the name and
             a search box rather than a bare link. */}

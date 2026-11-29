@@ -22,3 +22,11 @@ phone dropping the page. On this site that is handled once, globally:
 - File uploads can't be kept as files — upload straight away and keep the
   returned URL in a normal field (see `components/market/ImageField.tsx`),
   and the URL survives like any other text.
+
+## Logged-out visitors get a cached page
+
+Public detail pages (events, venues, artists, promoters, articles, archive,
+market, places) are served to anyone without a `gl_session` cookie from
+`app/cached/`, cached at the edge — see `app/cached/README.md`. On those pages,
+never count or record anything during server render (the render is shared by
+everyone); do it from the browser. This is what keeps the Vercel bill down.
