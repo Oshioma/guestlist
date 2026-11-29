@@ -20,6 +20,22 @@
 import type { MetadataRoute } from 'next';
 import { SITE_URL } from '@/lib/seo';
 
+// AI CRAWLERS ARE KEPT OUT ENTIRELY.
+//
+// In November 2026, 99% of the requests to guestlist.net were bots, and most
+// of those were AI crawlers gathering training data — ClaudeBot alone made a
+// million requests a day — which is most of what the Vercel bill was paying
+// for. They bring no visitors. Each of these honours robots.txt, so listing
+// it here stops it asking at all; the Vercel firewall denies the rest.
+//
+// Not blocked, on purpose: Googlebot and Bingbot (search), and the assistants
+// that fetch a page because a person asked about a night (ChatGPT-User,
+// Claude-User, Perplexity-User) — those are how people find us.
+const AI_CRAWLERS = [
+  'ClaudeBot', 'anthropic-ai', 'GPTBot', 'PerplexityBot', 'CCBot',
+  'Google-Extended', 'Applebot-Extended', 'Bytespider', 'meta-externalagent',
+];
+
 export default function robots(): MetadataRoute.Robots {
   return {
     rules: [{
@@ -31,6 +47,9 @@ export default function robots(): MetadataRoute.Robots {
         '/login', '/signup', '/verify', '/reset', '/forgot',
         '/*?src=', '/*?days=', '/*?who=',
       ],
+    }, {
+      userAgent: AI_CRAWLERS,
+      disallow: '/',
     }],
     sitemap: `${SITE_URL}/sitemap.xml`,
     host: SITE_URL,
